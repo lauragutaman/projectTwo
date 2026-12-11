@@ -59,6 +59,8 @@ const signup = async (req, res) => {
     }
 };
 
+const appPage = (req,res) => res.render('app'); 
+
 module.exports = {
     loginPage,
     // signupPage,
