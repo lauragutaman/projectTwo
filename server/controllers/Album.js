@@ -6,7 +6,7 @@ const { Album } = models;
 const getAlbums = async (req, res) => {
     try {
         const albums = await Album.find({ owner: req.session.account._id })
-            .select('spotifyId name artists image releaseDate createdDate')
+            .select('spotifyID name artists image releaseDate createdDate')
             .sort({ createdDate: -1 })
             .lean()
             .exec();
@@ -20,16 +20,16 @@ const getAlbums = async (req, res) => {
 // POST albums save one album to the user's list
 const saveAlbum = async (req, res) => {
     const {
-        spotifyId, name, artists, image, releaseDate,
+        spotifyID, name, artists, image, releaseDate,
     } = req.body;
 
-    if (!spotifyId || !name) {
+    if (!spotifyID || !name) {
         return res.status(400).json({ error: 'Album id and name are required' });
     }
 
     try {
         const album = await Album.create({
-            spotifyId, name, artists, image, releaseDate,
+            spotifyID, name, artists, image, releaseDate,
             owner: req.session.account._id,
         });
         return res.status(201).json({ album });

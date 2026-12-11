@@ -67,4 +67,5 @@ module.exports = {
     login,
     logout,
     signup,
+    appPage
 }; 
