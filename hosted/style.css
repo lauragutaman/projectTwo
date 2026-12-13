@@ -21,3 +21,17 @@ a { color: #8fd3ff; }
 .tile-title, .tile-artist { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tile-artist { color: #aaa; font-size: 0.9rem; }
 
+/* Clickable cover with a play icon on hover */
+.tile-cover { position: relative; padding: 0; border: none; background: none; cursor: pointer; width: 100%; }
+.tile-play { position: absolute; right: 0.5rem; bottom: 0.5rem; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: #7b5cff; color: #fff; display: grid; place-items: center; opacity: 0; transform: translateY(6px); transition: all 0.2s; }
+.tile:hover .tile-play { opacity: 1; transform: translateY(0); }
+
+/* Player area under a tile */
+.tile-actions { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.5rem; }
+.tile-actions audio, .tile-actions video { width: 100%; }
+
+/* Ad */
+.ad-player { display: flex; flex-direction: column; gap: 0.4rem; }
+.ad-label { margin: 0; font-size: 0.75rem; color: #ffcc66; text-transform: uppercase; letter-spacing: 0.05em; }
+.ad-placeholder { aspect-ratio: 16 / 9; display: grid; place-items: center; background: repeating-linear-gradient(45deg, #2a2a3a, #2a2a3a 10px, #232332 10px, #232332 20px); border: 1px dashed #777; border-radius: 6px; }
+.note { color: #aaa; font-size: 0.9rem; margin: 0; }
