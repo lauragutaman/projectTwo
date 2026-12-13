@@ -6,8 +6,7 @@ let appTokenExpires = 0;
 
 
 const basicAuth = () => Buffer.from(
-    `${process.env.SPOTIFY_CLIENT_ID}: ${process.env.SPOTIFY_CLIENT_SECRET}`,).toString('base64');
-
+    `${process.env.SPOTIFY_CLIENT_ID}:${process.env.SPOTIFY_CLIENT_SECRET}`,).toString('base64');
 
 
 const requestToken = async (params) => {
