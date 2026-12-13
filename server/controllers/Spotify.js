@@ -1,24 +1,12 @@
-// const crypto = require('crypto');
+const PAGE_SIZE = 10;
+const HOME_COUNT = 20;
 
-// Sends the user to Spotify to approve access
-// const login = (req, res) => {
-//     const state = crypto.randomBytes(16).toString('hex');
-//     req.session.spotifyState = state;
-
-//     const params = new URLSearchParams({
-//         response_type: 'code',
-//         client_id: process.env.SPOTIFY_CLIENT_ID,
-//         redirect_uri: process.env.SPOTIFY_REDIRECT_URI,
-//         state,
-//     });
-
-//     return res.redirect(`https://accounts.spotify.com/authorize?${params}`);
-// };
-
+let appToken = null;
+let appTokenExpires = 0;
 
    
 const basicAuth = () => Buffer.from(
-    `${proccess.env.SPOTIFY_CLIENT_ID}: ${process.env.SPOTIFY_CLIENT_SECRET}`,).toString('base64'); 
+    `${process.env.SPOTIFY_CLIENT_ID}: ${process.env.SPOTIFY_CLIENT_SECRET}`,).toString('base64'); 
 
 
 
@@ -54,7 +42,7 @@ const getAppToken = async () => {
 
 // Get request the web spotify api 
 const spotifyGet = async (path) => {
-    const accessToken = await getAccessToken();
+    const accessToken = await getAppToken();
 
     const response = await fetch(`https://api.spotify.com/v1${path}`, {
         headers: { Authorization: `Bearer ${accessToken}` },
@@ -94,7 +82,7 @@ const shuffle = (arr) => {
 }
 
 const searchRandomTracks = async (count) => {
-    const year = newDate().getFullYear(); 
+    const year = new Date().getFullYear(); 
     const pages = Math.ceil(count/PAGE_SIZE); 
     const requests = []; 
 
