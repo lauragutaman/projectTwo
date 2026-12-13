@@ -2,18 +2,103 @@ const React = require('react');
 const { useState, useEffect } = React;
 const { createRoot } = require('react-dom/client');
 
-// One tile: album cover, song title and artist
-const TrackTile = ({ track }) => (
-    <li className="tile">
-        <div className="tile-cover">
-            {track.album.image
-                ? <img src={track.album.image} alt={`${track.album.name} cover`} loading="lazy" />
-                : <div className="tile-placeholder">♪</div>}
+const AD_Videos = '/asset/ads/viedo1.mp4';
+const SKIP_DELAY_SECONDS = 5;
+
+
+// Ad shown before a song. Falls back to a text ad if the video file is missing.
+const AdPlayer = ({ onDone }) => {
+    const [secondsLeft, setSecondsLeft] = useState(SKIP_DELAY_SECONDS);
+    const [videoFailed, setVideoFailed] = useState(false);
+    const [src] = useState(() => AD_Videos);
+
+    // Counts down once per second until the ad can be skipped
+    useEffect(() => {
+        if (secondsLeft <= 0) return undefined;
+        const timer = setTimeout(() => setSecondsLeft(secondsLeft - 1), 1000);
+        return () => clearTimeout(timer);
+    }, [secondsLeft]);
+
+    return (
+        <div className="ad-player">
+            <p className="ad-label">Ad · Go Premium to skip ads</p>
+
+            {videoFailed
+                ? <div className="ad-placeholder">📢 Your ad here</div>
+                : (
+                    <video
+                        src={src}
+                        autoPlay
+                        playsInline
+                        onEnded={onDone}
+                        onError={() => setVideoFailed(true)}
+                    />
+                )}
+
+            <button type="button" className="btn" disabled={secondsLeft > 0} onClick={onDone}>
+                {secondsLeft > 0 ? `Skip in ${secondsLeft}...` : 'Skip ad'}
+            </button>
         </div>
-        <strong className="tile-title" title={track.name}>{track.name}</strong>
-        <span className="tile-artist" title={track.artists}>{track.artists}</span>
-    </li>
-);
+    );
+};
+
+
+const songPlayer = ({ track }) => {
+    const [stage, setStage] = useState('idle');
+    const [audioFailed, setAudioFailed] = useState(false);
+    if (stage === 'ad') {
+        return <AdPlayer onDone={() => ('song')} />;
+    }
+
+    if (stage === 'song') {
+        if (audioFailed) return <p className="note" > Audio insert file need to work on that</p>;
+        return (
+            <audio
+                src={track.audio}
+                controls
+                autoPlay
+                onError={() => setAudioFailed(true)}
+            />
+        );
+    }
+
+    return (
+        <button type="button" className="btn" onClick={() => setStage('ad')}>
+            Play
+        </button>
+    )
+}
+
+
+
+
+// Tracktile: Album cover, song title and artist, clicking the cover opens the player
+const TrackTile = ({ track }) => {
+    const [open, setOpen] = useState(false);
+
+    return (
+        <li className="tile">
+            <button type="button" className="tile-cover" onClick={() => setOpen(!open)}>
+                {track.album.image
+                    ? <img src={track.album.image} alt={`${track.album.name} cover`} loading="lazy" />
+                    : <div className="tile-placeholder">♪</div>}
+                <span className="tile-play">▶</span>
+            </button>
+            <strong className="tile-title" title={track.name}>{track.name}</strong>
+            <span className="tile-artist" title={track.artists}>{track.artists}</span>
+
+            {open && (
+                <div className="tile-actions">
+                    <songPlayer track={track} />
+                </div>
+            )}
+        </li>
+    );
+};
+
+
+
+
 
 // Home page: loads 20 random songs and shows them as tiles
 const HomeGrid = () => {

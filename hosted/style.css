@@ -20,3 +20,4 @@ a { color: #8fd3ff; }
 .tile-placeholder { width: 100%; height: 100%; display: grid; place-items: center; font-size: 2rem; background: #333; }
 .tile-title, .tile-artist { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tile-artist { color: #aaa; font-size: 0.9rem; }
+

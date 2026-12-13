@@ -1,6 +1,16 @@
 const PAGE_SIZE = 10;
 const HOME_COUNT = 20;
 
+const AUDIO_CLIPS = [
+    '/assets/audio/song1.mp3',
+    '/assets/audio/song2.mp3',
+    '/assets/audio/song3.mp3',
+
+
+]; 
+
+const randomItem = (arr) => arr[Math.floor(Math.random() * arr.length)]; 
+
 let appToken = null;
 let appTokenExpires = 0;
 
@@ -64,6 +74,7 @@ const simplify = (track) => ({
     name: track.name,
     artists: track.artists.map((artist) => artist.name).join(', '),
     url: track.external_urls.spotify,
+    audio: randomItem(AUDIO_CLIPS), 
     album: {
         id: track.album.id,
         name: track.album.name,
