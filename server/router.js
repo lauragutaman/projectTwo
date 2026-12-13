@@ -24,6 +24,7 @@ const router = (app) => {
     app.get('/albums', mid.requiresLogin, controllers.Album.getAlbums);
     app.post('/albums', mid.requiresLogin, controllers.Album.saveAlbum);
 
+    
 
 };
 
