@@ -36,6 +36,7 @@ redisClient.connect().then(() => {
         contentSecurityPolicy: {
             directives: {
                 'img-src': ["'self'", 'data:', 'https://i.scdn.co'],
+                'media-src': ["self"],
             },
         },
     }));
