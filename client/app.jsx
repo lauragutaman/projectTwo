@@ -2,7 +2,7 @@ const React = require('react');
 const { useState, useEffect } = React;
 const { createRoot } = require('react-dom/client');
 
-const AD_Videos = '/asset/ads/viedo1.mp4';
+const AD_Videos = '/assets/ads/viedo1.mp4';
 const SKIP_DELAY_SECONDS = 5;
 
 
@@ -43,11 +43,11 @@ const AdPlayer = ({ onDone }) => {
 };
 
 
-const songPlayer = ({ track }) => {
+const SongPlayer = ({ track }) => {
     const [stage, setStage] = useState('idle');
     const [audioFailed, setAudioFailed] = useState(false);
     if (stage === 'ad') {
-        return <AdPlayer onDone={() => ('song')} />;
+        return <AdPlayer onDone={() => setStage('song')} />;
     }
 
     if (stage === 'song') {
@@ -67,7 +67,7 @@ const songPlayer = ({ track }) => {
             Play
         </button>
     )
-}
+};
 
 
 
@@ -89,7 +89,7 @@ const TrackTile = ({ track }) => {
 
             {open && (
                 <div className="tile-actions">
-                    <songPlayer track={track} />
+                    <SongPlayer track={track} />
                 </div>
             )}
         </li>
