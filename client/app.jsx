@@ -88,6 +88,68 @@ const SongPlayer = ({ track }) => {
 };
 
 
+// Banner that shows the user 5 most played songs this week
+const TopWeeklyBanner = () => {
+    // idle | loading | ready | error
+    const [status, setStatus] = useState('idle');
+    const [tracks, setTracks] = useState([]);
+
+    const loadTop = async () => {
+        setStatus('loading');
+        try {
+            const response = await fetch('/api/top-weekly');
+            if (!response.ok) {
+                setStatus('error');
+                return;
+            }
+            const data = await response.json();
+            setTracks(data.tracks);
+            setStatus('ready');
+        } catch {
+            setStatus('error');
+        }
+    };
+
+    return (
+        <section className="top-banner">
+            <div className="top-banner-header">
+                <div>
+                    <h2> Your week in music</h2>
+                    <p>See the songs you played most in the last 7 days.</p>
+                </div>
+                <button type="button" className="btn" onClick={loadTop} disabled={status === 'loading'}>
+                    {status === 'loading' ? 'Loading...' : 'Get your top weekly songs'}
+                </button>
+            </div>
+
+            {status === 'error' && <p className="error">Could not load your top songs.</p>}
+
+            {status === 'ready' && tracks.length === 0 && (
+                <p>No plays this week yet. Play some songs below!</p>
+            )}
+
+            {status === 'ready' && tracks.length > 0 && (
+                <ol className="top-list">
+                    {tracks.map((track, i) => (
+                        <li key={track._id}>
+                            <span className="top-rank">{i + 1}</span>
+                            {track.image && <img src={track.image} alt="" />}
+                            <span className="top-info">
+                                <strong>{track.name}</strong>
+                                <span>{track.artists}</span>
+                            </span>
+                            <span className="top-plays">
+                                {track.plays} {track.plays === 1 ? 'play' : 'plays'}
+                            </span>
+                        </li>
+                    ))}
+                </ol>
+            )}
+        </section>
+    );
+};
+
+
 
 
 // Tracktile: Album cover, song title and artist, clicking the cover opens the player
