@@ -12,6 +12,10 @@ const router = (app) => {
     app.get('/', mid.requiresSecure, mid.requiresLogout, controllers.Account.loginPage);
 
     app.get('/app',mid.requiresLogin, controllers.Account.appPage);
+    
+    // Account info and premium
+    app.get('/api/account', mid.requiresLogin, controllers.Account.getAccount);
+    app.post('/premium', mid.requiresLogin, controllers.Account.setPremium);
 
 
     // Plays music and weekly top 5

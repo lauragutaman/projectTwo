@@ -5,6 +5,7 @@ const { createRoot } = require('react-dom/client');
 const AD_Videos = '/assets/ads/adVideo.mp4';
 const SKIP_DELAY_SECONDS = 5;
 
+
 const postJSON = async (url, data) => {
     const response = await fetch(url, {
         method: 'POST',
@@ -52,7 +53,7 @@ const AdPlayer = ({ onDone }) => {
 };
 
 
-const SongPlayer = ({ track }) => {
+const SongPlayer = ({ track, isPremium }) => {
     const [stage, setStage] = useState('idle');
     const [audioFailed, setAudioFailed] = useState(false);
     const startSong = () => {
@@ -81,7 +82,7 @@ const SongPlayer = ({ track }) => {
     }
 
     return (
-        <button type="button" className="btn" onClick={() => setStage('ad')}>
+        <button type="button" className="btn" onClick={() => (isPremium ? startSong(): setStage('ad'))}>
             Play
         </button>
     )
@@ -153,7 +154,7 @@ const TopWeeklyBanner = () => {
 
 
 // Tracktile: Album cover, song title and artist, clicking the cover opens the player
-const TrackTile = ({ track }) => {
+const TrackTile = ({ track, isPremium }) => {
     const [open, setOpen] = useState(false);
 
     return (
@@ -183,7 +184,7 @@ const TrackTile = ({ track }) => {
 
 
 // Home page: loads 20 random songs and shows them as tiles
-const HomeGrid = () => {
+const HomeGrid = ({isPremium}) => {
     // loading | ready | error
     const [status, setStatus] = useState('loading');
     const [tracks, setTracks] = useState([]);
@@ -231,7 +232,7 @@ const HomeGrid = () => {
             {status === 'ready' && (
                 <ul className="tile-grid">
                     {tracks.map((track) => (
-                        <TrackTile key={track.id} track={track} />
+                        <TrackTile key={track.id} track={track} isPremium={isPremium} />
                     ))}
                 </ul>
             )}
@@ -239,16 +240,136 @@ const HomeGrid = () => {
     );
 };
 
-//  navigation bar and the home page
-const App = () => (
-    <div className="app">
-        <nav className="nav">
-            <span className="logo">Weekly Discovery</span>
-            <a href="/logout">Log out</a>
-        </nav>
-        <HomeGrid />
-    </div>
+
+const PROCESSING_MS = 1500;
+
+// No payment info is asked for 
+const PremiumModal = ({ isPremium, onClose, onChange }) => {
+    const [status, setStatus] = useState('idle');
+
+    // Pretends to process a payment, then turns premium on or off
+    const confirm = async () => {
+        setStatus('processing');
+        await new Promise((resolve) => { setTimeout(resolve, PROCESSING_MS); });
+
+        const result = await postJSON('/premium', { premium: !isPremium });
+        if (result.error) {
+            setStatus('error');
+            return;
+        }
+        onChange(result.premium);
+        setStatus('done');
+    };
+
+    return (
+        <div className="modal-backdrop" onClick={onClose}>
+            {}
+            <div className="modal" onClick={(e) => e.stopPropagation()}>
+                <button type="button" className="modal-close" onClick={onClose}>✕</button>
+
+                {status === 'done' && (
+                    <div className="modal-done">
+                        <h2>{isPremium ? '🎉 Welcome to Premium!' : 'Premium cancelled'}</h2>
+                        <p>{isPremium ? 'Ads are gone. Enjoy the music!' : 'Ads will show again.'}</p>
+                        <button type="button" className="btn" onClick={onClose}>Done</button>
+                    </div>
+                )}
+
+                {status !== 'done' && isPremium && (
+                    <>
+                        <h2>⭐ You are Premium</h2>
+                        <p>Want to cancel your plan? Ads will come back.</p>
+                        <button
+                            type="button"
+                            className="btn btn-outline"
+                            onClick={confirm}
+                            disabled={status === 'processing'}
+                        >
+                            {status === 'processing' ? 'Cancelling...' : 'Cancel Premium'}
+                        </button>
+                    </>
+                )}
+
+                {status !== 'done' && !isPremium && (
+                    <>
+                        <h2>⭐ Weekly Discovery Premium</h2>
+                        <ul className="perks">
+                            <li>✓ No ads before songs</li>
+                            <li>✓ Listen without interruptions</li>
+                        </ul>
+                        <div className="plan">
+                            <span>Premium Monthly</span>
+                            <strong>$4.99/mo</strong>
+                        </div>
+                        <p className="demo-note">
+                            Demo checkout: no payment information needed. Nothing will be charged.
+                        </p>
+                        <button
+                            type="button"
+                            className="btn btn-wide"
+                            onClick={confirm}
+                            disabled={status === 'processing'}
+                        >
+                            {status === 'processing' ? 'Processing payment...' : 'Confirm purchase ($0.00 demo)'}
+                        </button>
+                    </>
+                )}
+
+                {status === 'error' && <p className="error">Something went wrong. Try again.</p>}
+            </div>
+        </div>
+    );
+};
+
+// Premium button for the top-right of the nav
+const PremiumButton = ({ isPremium, onClick }) => (
+    <button
+        type="button"
+        className={isPremium ? 'btn premium-on' : 'btn premium-btn'}
+        onClick={onClick}
+    >
+        {isPremium ? '⭐ Premium' : 'Go Premium'}
+    </button>
 );
+
+
+//  loads the account, shows the nav, home page and premium pop-up
+const App = () => {
+    const [account, setAccount] = useState(null);
+    const [showPremium, setShowPremium] = useState(false);
+
+    useEffect(() => {
+        fetch('/api/account')
+            .then((res) => res.json())
+            .then((data) => setAccount(data.account));
+    }, []);
+
+    if (!account) return <p>Loading...</p>;
+
+const isPremium = !!account.premium;
+
+    return (
+        <div className="app">
+            <nav className="nav">
+                <span className="logo">Weekly Discovery</span>
+                <div className="nav-right">
+                    <PremiumButton isPremium={isPremium} onClick={() => setShowPremium(true)} />
+                    <a href="/logout">Log out</a>
+                </div>
+            </nav>
+
+            <HomeGrid isPremium={isPremium} />
+
+            {showPremium && (
+                <PremiumModal
+                    isPremium={isPremium}
+                    onClose={() => setShowPremium(false)}
+                    onChange={(premium) => setAccount({ ...account, premium })}
+                />
+            )}
+        </div>
+    );
+};
 
 const init = () => {
     createRoot(document.getElementById('app')).render(<App />);
