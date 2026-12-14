@@ -2,17 +2,17 @@ const React = require('react');
 const { useState, useEffect } = React;
 const { createRoot } = require('react-dom/client');
 
-const AD_Videos = '/assets/ads/viedo1.mp4';
+const AD_Videos = '/assets/ads/adVideo.mp4';
 const SKIP_DELAY_SECONDS = 5;
 
 const postJSON = async (url, data) => {
     const response = await fetch(url, {
         method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify(data), 
-    }); 
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+    });
 
-    return response.json(); 
+    return response.json();
 }
 
 // Ad shown before a song. Falls back to a text ad if the video file is missing.
@@ -55,6 +55,15 @@ const AdPlayer = ({ onDone }) => {
 const SongPlayer = ({ track }) => {
     const [stage, setStage] = useState('idle');
     const [audioFailed, setAudioFailed] = useState(false);
+    const startSong = () => {
+        setStage('song');
+        postJSON('/plays', {
+            trackId: track.id,
+            name: track.name,
+            artists: track.artists,
+            image: track.album.image,
+        });
+    };
     if (stage === 'ad') {
         return <AdPlayer onDone={startSong} />;
     }
@@ -78,15 +87,6 @@ const SongPlayer = ({ track }) => {
     )
 };
 
-const startSong = () => {
-    setStage('song'); 
-    postJSON('/plays', {
-        trackId: track.id, 
-        name: track.name, 
-        artists: track.artists, 
-        image: track.album.image, 
-    });
-};
 
 
 

@@ -35,8 +35,8 @@ redisClient.connect().then(() => {
     app.use(helmet({
         contentSecurityPolicy: {
             directives: {
-                'img-src': ["'self'", 'data:', 'https://i.scdn.co'],
-                'media-src': ["self"],
+                'img-src': ["self", 'data:', 'https://i.scdn.co'],
+                'media-src': ["'self'"],
             },
         },
     }));
