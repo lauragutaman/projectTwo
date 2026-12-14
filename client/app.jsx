@@ -1,9 +1,10 @@
 const React = require('react');
-const { useState, useEffect } = React;
+const { useState, useEffect, useRef } = React;
 const { createRoot } = require('react-dom/client');
 
 const AD_Videos = '/assets/ads/adVideo.mp4';
 const SKIP_DELAY_SECONDS = 5;
+const SONG_AUDIO = '/assets/music/music.mp3';
 
 
 const postJSON = async (url, data) => {
@@ -16,11 +17,20 @@ const postJSON = async (url, data) => {
     return response.json();
 }
 
-// Ad shown before a song. Falls back to a text ad if the video file is missing.
+
 const AdPlayer = ({ onDone }) => {
+    const videoRef = useRef(null);
     const [secondsLeft, setSecondsLeft] = useState(SKIP_DELAY_SECONDS);
     const [videoFailed, setVideoFailed] = useState(false);
-    const [src] = useState(() => AD_Videos);
+
+    useEffect(() => {
+        const video = videoRef.current;
+        if (!video) return;
+        video.play().catch(() => {
+            video.muted = true;
+            video.play().catch(() => setVideoFailed(true));
+        });
+    }, []);
 
     // Counts down once per second until the ad can be skipped
     useEffect(() => {
@@ -31,14 +41,14 @@ const AdPlayer = ({ onDone }) => {
 
     return (
         <div className="ad-player">
-            <p className="ad-label">Ad · Go Premium to skip ads</p>
+            <p className="ad-label">Go Premium to skip ads</p>
 
             {videoFailed
-                ? <div className="ad-placeholder">📢 Your ad here</div>
+                ? <div className="ad-placeholder"> Your ad here</div>
                 : (
                     <video
-                        src={src}
-                        autoPlay
+                        ref={videoRef}
+                        src={AD_Videos}
                         playsInline
                         onEnded={onDone}
                         onError={() => setVideoFailed(true)}
@@ -53,54 +63,60 @@ const AdPlayer = ({ onDone }) => {
 };
 
 
-const SongPlayer = ({ track, isPremium }) => {
-    // idle | ad | song
-    const [stage, setStage] = useState('idle');
-    const [audioFailed, setAudioFailed] = useState(false);
+const SongAudio = ({ onEnded }) => {
+    const audioRef = useRef(null);
+    const [failed, setFailed] = useState(false);
+    const [blocked, setBlocked] = useState(false);
 
-    // Starts the song and saves the play for the weekly top 5
-    const startSong = () => {
-        setStage('song');
+    useEffect(() => {
+        const audio = audioRef.current;
+        if (!audio) return;
+        audio.play().catch(() => setBlocked(true));
+    }, []);
+
+    if (failed) return <p className="note">Audio could not be loaded.</p>;
+
+    return (
+        <>
+            <audio
+                ref={audioRef}
+                src={SONG_AUDIO}
+                controls
+                onPlay={() => setBlocked(false)}
+                onEnded={onEnded}
+                onError={() => setFailed(true)}
+            />
+            {blocked && <p className="note">Press ▶ to start the song.</p>}
+        </>
+    );
+};
+
+// Free users: ad first, then the song
+// Premium users: straight to the song
+const SongPlayer = ({ track, isPremium, onFinish }) => {
+    const [stage, setStage] = useState(isPremium ? 'song' : 'ad');
+
+    // Save the play for the weekly top 5 once the song itself starts
+    useEffect(() => {
+        if (stage !== 'song') return;
         postJSON('/plays', {
             trackId: track.id,
             name: track.name,
             artists: track.artists,
             image: track.album.image,
         });
-    };
+    }, [stage]);
 
     if (stage === 'ad') {
-        return <AdPlayer onDone={startSong} />;
+        return <AdPlayer onDone={() => setStage('song')} />;
     }
 
-    if (stage === 'song') {
-        if (audioFailed) return <p className="note">Audio could not be loaded.</p>;
-        return (
-            <audio
-                src={SONG_AUDIO}
-                controls
-                autoPlay
-                onEnded={() => setStage('idle')}
-                onError={() => setAudioFailed(true)}
-            />
-        );
-    }
-
-    return (
-        <button
-            type="button"
-            className="btn"
-            onClick={() => (isPremium ? startSong() : setStage('ad'))}
-        >
-            Play
-        </button>
-    );
+    return <SongAudio onEnded={onFinish} />;
 };
 
 
 // Banner that shows the user 5 most played songs this week
 const TopWeeklyBanner = () => {
-    // idle | loading | ready | error
     const [status, setStatus] = useState('idle');
     const [tracks, setTracks] = useState([]);
 
@@ -162,24 +178,34 @@ const TopWeeklyBanner = () => {
 
 
 
-// Tracktile: Album cover, song title and artist, clicking the cover opens the player
+//TRACKTILES 
+
 const TrackTile = ({ track, isPremium }) => {
-    const [open, setOpen] = useState(false);
+    const [playing, setPlaying] = useState(false);
 
     return (
-        <li className="tile">
-            <button type="button" className="tile-cover" onClick={() => setOpen(!open)}>
+        <li className={playing ? 'tile tile-active' : 'tile'}>
+            <button
+                type="button"
+                className="tile-cover"
+                onClick={() => setPlaying(!playing)}
+                aria-label={playing ? `Stop ${track.name}` : `Play ${track.name}`}
+            >
                 {track.album.image
                     ? <img src={track.album.image} alt={`${track.album.name} cover`} loading="lazy" />
                     : <div className="tile-placeholder">♪</div>}
-                <span className="tile-play">▶</span>
+                <span className="tile-play">{playing ? '■' : '▶'}</span>
             </button>
             <strong className="tile-title" title={track.name}>{track.name}</strong>
             <span className="tile-artist" title={track.artists}>{track.artists}</span>
 
-            {open && (
+            {playing && (
                 <div className="tile-actions">
-                    <SongPlayer track={track} isPremium={isPremium} />
+                    <SongPlayer
+                        track={track}
+                        isPremium={isPremium}
+                        onFinish={() => setPlaying(false)}
+                    />
                 </div>
             )}
         </li>
@@ -187,14 +213,10 @@ const TrackTile = ({ track, isPremium }) => {
 };
 
 
-// Banner to get top 5 weekly 
-
-
 
 
 // Home page: loads 20 random songs and shows them as tiles
 const HomeGrid = ({isPremium}) => {
-    // loading | ready | error
     const [status, setStatus] = useState('loading');
     const [tracks, setTracks] = useState([]);
 
@@ -278,7 +300,7 @@ const PremiumModal = ({ isPremium, onClose, onChange }) => {
 
                 {status === 'done' && (
                     <div className="modal-done">
-                        <h2>{isPremium ? '🎉 Welcome to Premium!' : 'Premium cancelled'}</h2>
+                        <h2>{isPremium ? 'Welcome to Premium!' : 'Premium cancelled'}</h2>
                         <p>{isPremium ? 'Ads are gone. Enjoy the music!' : 'Ads will show again.'}</p>
                         <button type="button" className="btn" onClick={onClose}>Done</button>
                     </div>
@@ -286,7 +308,7 @@ const PremiumModal = ({ isPremium, onClose, onChange }) => {
 
                 {status !== 'done' && isPremium && (
                     <>
-                        <h2>⭐ You are Premium</h2>
+                        <h2> You Now Have Premium!</h2>
                         <p>Want to cancel your plan? Ads will come back.</p>
                         <button
                             type="button"
@@ -301,7 +323,7 @@ const PremiumModal = ({ isPremium, onClose, onChange }) => {
 
                 {status !== 'done' && !isPremium && (
                     <>
-                        <h2>⭐ Weekly Discovery Premium</h2>
+                        <h2> Weekly Discovery Premium</h2>
                         <ul className="perks">
                             <li>✓ No ads before songs</li>
                             <li>✓ Listen without interruptions</li>
@@ -337,7 +359,7 @@ const PremiumButton = ({ isPremium, onClick }) => (
         className={isPremium ? 'btn premium-on' : 'btn premium-btn'}
         onClick={onClick}
     >
-        {isPremium ? '⭐ Premium' : 'Go Premium'}
+        {isPremium ? 'Premium' : 'Go Premium'}
     </button>
 );
 
