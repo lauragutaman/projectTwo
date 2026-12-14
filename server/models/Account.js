@@ -18,6 +18,11 @@ const AccountSchema = new mongoose.Schema({
         required: true,
     },
 
+    premuim: {
+        type: Boolean, 
+        default: false, 
+    }, 
+
     createdDate: {
         type: Date,
         default: Date.now,
@@ -26,6 +31,7 @@ const AccountSchema = new mongoose.Schema({
 
 AccountSchema.statics.toAPI = (doc) => ({
     username: doc.username,
+    premuim: doc.premuim, 
     _id: doc.id,
 });
 

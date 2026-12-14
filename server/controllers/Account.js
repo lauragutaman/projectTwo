@@ -61,11 +61,28 @@ const signup = async (req, res) => {
 
 const appPage = (req,res) => res.render('app'); 
 
+const getAccount = (req, res) => res.json({ account: req.session.account });
+
+const setPremium = async (req, res) => {
+    const premium = req.body.premium === true;
+
+    try {
+        await Account.updateOne({ _id: req.session.account._id }, { premium });
+        req.session.account.premium = premium;
+        return res.json({ premium });
+    } catch (err) {
+        console.log(err);
+        return res.status(500).json({ error: 'Could not update premium' });
+    }
+};
+
+
 module.exports = {
     loginPage,
-    // signupPage,
     login,
     logout,
     signup,
-    appPage
-}; 
+    appPage,
+    getAccount,
+    setPremium,
+};
