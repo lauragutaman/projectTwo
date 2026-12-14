@@ -5,6 +5,15 @@ const { createRoot } = require('react-dom/client');
 const AD_Videos = '/assets/ads/viedo1.mp4';
 const SKIP_DELAY_SECONDS = 5;
 
+const postJSON = async (url, data) => {
+    const response = await fetch(url, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(data), 
+    }); 
+
+    return response.json(); 
+}
 
 // Ad shown before a song. Falls back to a text ad if the video file is missing.
 const AdPlayer = ({ onDone }) => {
@@ -47,7 +56,7 @@ const SongPlayer = ({ track }) => {
     const [stage, setStage] = useState('idle');
     const [audioFailed, setAudioFailed] = useState(false);
     if (stage === 'ad') {
-        return <AdPlayer onDone={() => setStage('song')} />;
+        return <AdPlayer onDone={startSong} />;
     }
 
     if (stage === 'song') {
@@ -69,6 +78,15 @@ const SongPlayer = ({ track }) => {
     )
 };
 
+const startSong = () => {
+    setStage('song'); 
+    postJSON('/plays', {
+        trackId: track.id, 
+        name: track.name, 
+        artists: track.artists, 
+        image: track.album.image, 
+    });
+};
 
 
 
@@ -96,6 +114,8 @@ const TrackTile = ({ track }) => {
     );
 };
 
+
+// Banner to get top 5 weekly 
 
 
 

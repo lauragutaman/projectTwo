@@ -14,7 +14,10 @@ const router = (app) => {
     app.get('/app',mid.requiresLogin, controllers.Account.appPage);
 
 
-    // Spotify
+    // Plays music and weekly top 5
+    app.post('/plays', mid.requiresLogin, controllers.Play.recordPlay);
+    app.get('/api/top-weekly', mid.requiresLogin, controllers.Play.getTopWeekly);
+
 
     // Albums
     app.get('/albums', mid.requiresLogin, controllers.Album.getAlbums);
