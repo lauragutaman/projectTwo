@@ -1,3 +1,8 @@
+/* Styling adapted from "Music App UI" by ecemgo on CodePen (MIT license):
+   https://codepen.io/ecemgo/pen/MWxjXeq 
+   use some of the compenents and implemented into my project 
+   */
+
 * { box-sizing: border-box; }
 body { margin: 0; font-family: system-ui, sans-serif; background: #12121a; color: #f2f2f2; }
 a { color: #8fd3ff; }
@@ -21,12 +26,10 @@ a { color: #8fd3ff; }
 .tile-title, .tile-artist { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tile-artist { color: #aaa; font-size: 0.9rem; }
 
-/* Clickable cover with a play icon on hover */
 .tile-cover { position: relative; padding: 0; border: none; background: none; cursor: pointer; width: 100%; }
 .tile-play { position: absolute; right: 0.5rem; bottom: 0.5rem; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: #7b5cff; color: #fff; display: grid; place-items: center; opacity: 0; transform: translateY(6px); transition: all 0.2s; }
 .tile:hover .tile-play { opacity: 1; transform: translateY(0); }
 
-/* Player area under a tile */
 .tile-actions { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.5rem; }
 .tile-actions audio, .tile-actions video { width: 100%; }
 
@@ -37,7 +40,7 @@ a { color: #8fd3ff; }
 .note { color: #aaa; font-size: 0.9rem; margin: 0; }
 
 /* Weekly top 5 banner */
-.top-banner { background: linear-gradient(135deg, #7b5cff, #ff5ca8); padding: 1.25rem 1.5rem; border-radius: 14px; margin-bottom: 2rem; }
+.top-banner { background: linear-gradient(135deg, #1DB954, #292426); padding: 1.25rem 1.5rem; border-radius: 14px; margin-bottom: 2rem; }
 .top-banner h2 { margin: 0; }
 .top-banner p { margin: 0.25rem 0 0; opacity: 0.9; }
 .top-banner-header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
@@ -52,9 +55,9 @@ a { color: #8fd3ff; }
 
 /* Nav right side: premium button and log out */
 .nav-right { display: flex; align-items: center; gap: 1rem; }
-.premium-btn { background: linear-gradient(135deg, #ffcc33, #ff9933); color: #222; font-weight: bold; }
-.premium-on { background: transparent; border: 1px solid #ffcc33; color: #ffcc33; }
-.btn-outline { background: transparent; border: 1px solid #7b5cff; }
+.premium-btn { background: linear-gradient(135deg, #1DB954, #1DB954); color: #222; font-weight: bold; }
+.premium-on { background: transparent; border: 1px solid #1DB954; color: #ffcc33; }
+.btn-outline { background: transparent; border: 1px solid #1DB954; }
 .btn-wide { width: 100%; padding: 0.8rem; font-size: 1rem; }
 
 /* Premium checkout pop-up */
@@ -66,3 +69,58 @@ a { color: #8fd3ff; }
 .plan { display: flex; justify-content: space-between; padding: 0.75rem 0; border-top: 1px solid #333; border-bottom: 1px solid #333; margin: 1rem 0; }
 .demo-note { font-size: 0.85rem; color: #aaa; }
 .modal-done { text-align: center; }
+
+
+/* Login and signup page */
+.auth-page {
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: 1fr minmax(320px, 420px);
+    align-items: center;
+    gap: 3rem;
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 2rem;
+}
+
+.auth-hero h1 { font-size: clamp(2.5rem, 6vw, 4rem); line-height: 1.05; margin: 0.5rem 0 1.5rem; }
+.auth-logo { font-size: 1.2rem; font-weight: bold; margin: 0; }
+.auth-perks { list-style: none; padding: 0; line-height: 2; color: #ccc; font-size: 1.05rem; }
+
+.auth-card {
+    background: #1e1e2a;
+    padding: 2.5rem 2rem;
+    border-radius: 16px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+}
+.auth-card h2 { margin-top: 0; font-size: 1.8rem; }
+.auth-card form { display: flex; flex-direction: column; }
+.auth-card label { font-weight: bold; font-size: 0.9rem; margin: 0.9rem 0 0.35rem; }
+
+.auth-card input {
+    padding: 0.8rem 1rem;
+    border-radius: 8px;
+    border: 1px solid #444;
+    background: #12121a;
+    color: #f2f2f2;
+    font-size: 1rem;
+}
+.auth-card input:focus { outline: none; border-color: #1DB954; box-shadow: 0 0 0 3px rgba(123, 92, 255, 0.35); }
+.auth-card .btn-wide { margin-top: 1.5rem; font-weight: bold; }
+.auth-card .btn-wide:hover:not(:disabled) { transform: scale(1.02); }
+
+.hint { margin: 0.35rem 0 0; font-size: 0.8rem; color: #999; }
+.auth-error { margin: 1rem 0 0; padding: 0.6rem 0.8rem; border-radius: 8px; background: rgba(255, 90, 90, 0.15); color: #ff8a8a; }
+
+.auth-switch { margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid #333; text-align: center; color: #aaa; }
+.link-btn { background: none; border: none; color: #f2f2f2; font-weight: bold; text-decoration: underline; cursor: pointer; margin-left: 0.4rem; font-size: 1rem; }
+
+/* Phones: stack the hero above the card */
+@media (max-width: 760px) {
+    .auth-page { grid-template-columns: 1fr; gap: 1.5rem; }
+    .auth-hero { text-align: center; }
+}
+
+/* Smooth hover on all buttons */
+.btn { transition: transform 0.15s, filter 0.15s; }
+.btn:hover:not(:disabled) { filter: brightness(1.1); }

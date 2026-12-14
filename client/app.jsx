@@ -1,26 +1,45 @@
 const React = require('react');
-const { useState, useEffect } = React;
+const { useState, useEffect, useRef } = React;
 const { createRoot } = require('react-dom/client');
 
-const AD_Videos = '/assets/ads/adVideo.mp4';
+// Layout and styling adapted from "Music App UI" by ecemgo on CodePen (MIT license):
+// https://codepen.io/ecemgo/pen/MWxjXeq
+//used parts of the compenent deleted or adjusted for my design 
+
+const AD_VIDEO = '/assets/ads/adVideo.mp4';
 const SKIP_DELAY_SECONDS = 5;
+const PROCESSING_MS = 1500;
+const ROW_SIZE = 10; 
 
 
+// Sends JSON to the server with a POST request and returns the reply
 const postJSON = async (url, data) => {
     const response = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data),
     });
-
     return response.json();
-}
+};
 
-// Ad shown before a song. Falls back to a text ad if the video file is missing.
+
+const formatTime = (seconds) => {
+    if (!Number.isFinite(seconds)) return '0:00';
+    const minutes = Math.floor(seconds / 60);
+    const secs = Math.floor(seconds % 60);
+    return `${minutes}:${secs.toString().padStart(2, '0')}`;
+};
+
+const Cover = ({ track }) => (
+    track.album.image
+        ? <img src={track.album.image} alt="" loading="lazy" />
+        : <span className="tile-placeholder">♪</span>
+);
+
+// Ad shown before a song for free users. Falls back to a text ad if the video is missing.
 const AdPlayer = ({ onDone }) => {
     const [secondsLeft, setSecondsLeft] = useState(SKIP_DELAY_SECONDS);
     const [videoFailed, setVideoFailed] = useState(false);
-    const [src] = useState(() => AD_Videos);
 
     // Counts down once per second until the ad can be skipped
     useEffect(() => {
@@ -32,19 +51,17 @@ const AdPlayer = ({ onDone }) => {
     return (
         <div className="ad-player">
             <p className="ad-label">Ad · Go Premium to skip ads</p>
-
             {videoFailed
                 ? <div className="ad-placeholder">📢 Your ad here</div>
                 : (
                     <video
-                        src={src}
+                        src={AD_VIDEO}
                         autoPlay
                         playsInline
                         onEnded={onDone}
                         onError={() => setVideoFailed(true)}
                     />
                 )}
-
             <button type="button" className="btn" disabled={secondsLeft > 0} onClick={onDone}>
                 {secondsLeft > 0 ? `Skip in ${secondsLeft}...` : 'Skip ad'}
             </button>
@@ -52,49 +69,13 @@ const AdPlayer = ({ onDone }) => {
     );
 };
 
-
-const SongPlayer = ({ track, isPremium }) => {
-    const [stage, setStage] = useState('idle');
-    const [audioFailed, setAudioFailed] = useState(false);
-    const startSong = () => {
-        setStage('song');
-        postJSON('/plays', {
-            trackId: track.id,
-            name: track.name,
-            artists: track.artists,
-            image: track.album.image,
-        });
-    };
-    if (stage === 'ad') {
-        return <AdPlayer onDone={startSong} />;
-    }
-
-    if (stage === 'song') {
-        if (audioFailed) return <p className="note" > Audio insert file need to work on that</p>;
-        return (
-            <audio
-                src={track.audio}
-                controls
-                autoPlay
-                onError={() => setAudioFailed(true)}
-            />
-        );
-    }
-
-    return (
-        <button type="button" className="btn" onClick={() => (isPremium ? startSong(): setStage('ad'))}>
-            Play
-        </button>
-    )
-};
-
-
-// Banner that shows the user 5 most played songs this week
+// Big banner card at the top, shows the user's 5 most played songs this week
 const TopWeeklyBanner = () => {
     // idle | loading | ready | error
     const [status, setStatus] = useState('idle');
     const [tracks, setTracks] = useState([]);
 
+    // Asks the server for this week's top 5
     const loadTop = async () => {
         setStatus('loading');
         try {
@@ -113,18 +94,13 @@ const TopWeeklyBanner = () => {
 
     return (
         <section className="top-banner">
-            <div className="top-banner-header">
-                <div>
-                    <h2> Your week in music</h2>
-                    <p>See the songs you played most in the last 7 days.</p>
-                </div>
-                <button type="button" className="btn" onClick={loadTop} disabled={status === 'loading'}>
-                    {status === 'loading' ? 'Loading...' : 'Get your top weekly songs'}
-                </button>
-            </div>
+            <h2>Your week in music</h2>
+            <p>See the songs you played most in the last 7 days.</p>
+            <button type="button" className="glass-btn" onClick={loadTop} disabled={status === 'loading'}>
+                {status === 'loading' ? 'Loading...' : 'Get your top 5 ▶'}
+            </button>
 
             {status === 'error' && <p className="error">Could not load your top songs.</p>}
-
             {status === 'ready' && tracks.length === 0 && (
                 <p>No plays this week yet. Play some songs below!</p>
             )}
@@ -150,101 +126,142 @@ const TopWeeklyBanner = () => {
     );
 };
 
+// Album-style card in the "Discover" row. Clicking plays the song.
+const AlbumCard = ({ track, isActive, onPlay }) => (
+    <li className={isActive ? 'album album-active' : 'album'}>
+        <button type="button" className="album-frame" onClick={onPlay} aria-label={`Play ${track.name}`}>
+            <Cover track={track} />
+            <span className="play-overlay">{isActive ? '♫' : '▶'}</span>
+        </button>
+        <h2 title={track.name}>{track.name}</h2>
+        <p title={track.artists}>{track.artists}</p>
+    </li>
+);
 
+// One row in the Recommended songs list, clicking plays the song
+const SongRow = ({ track, isActive, onPlay }) => (
+    <li className={isActive ? 'song song-active' : 'song'}>
+        <button type="button" className="song-img" onClick={onPlay} aria-label={`Play ${track.name}`}>
+            <Cover track={track} />
+            <span className="overlay">{isActive ? '♫' : '▶'}</span>
+        </button>
+        <div className="song-title">
+            <h2 title={track.name}>{track.name}</h2>
+            <p title={track.artists}>{track.artists}</p>
+        </div>
+    </li>
+);
 
+// Player card shown before any song is picked
+const EmptyPlayer = () => (
+    <div className="music-player">
+        <div className="album-cover"><span className="tile-placeholder">♪</span></div>
+        <h2>Nothing playing</h2>
+        <p>Pick a song to start listening</p>
+    </div>
+);
 
-// Tracktile: Album cover, song title and artist, clicking the cover opens the player
-const TrackTile = ({ track, isPremium }) => {
-    const [open, setOpen] = useState(false);
+// Player card: ad first for free users, then the song with custom controls
+const NowPlaying = ({ track, isPremium, onNext, onPrev }) => {
+    const audioRef = useRef(null);
+    // ad | song
+    const [stage, setStage] = useState(isPremium ? 'song' : 'ad');
+    const [audioFailed, setAudioFailed] = useState(false);
+    const [playing, setPlaying] = useState(false);
+    const [time, setTime] = useState(0);
+    const [duration, setDuration] = useState(0);
 
-    return (
-        <li className="tile">
-            <button type="button" className="tile-cover" onClick={() => setOpen(!open)}>
-                {track.album.image
-                    ? <img src={track.album.image} alt={`${track.album.name} cover`} loading="lazy" />
-                    : <div className="tile-placeholder">♪</div>}
-                <span className="tile-play">▶</span>
-            </button>
-            <strong className="tile-title" title={track.name}>{track.name}</strong>
-            <span className="tile-artist" title={track.artists}>{track.artists}</span>
+    // Record the play once the song itself starts (counts for the weekly top 5)
+    useEffect(() => {
+        if (stage !== 'song') return;
+        postJSON('/plays', {
+            trackId: track.id,
+            name: track.name,
+            artists: track.artists,
+            image: track.album.image,
+        });
+    }, [stage]);
 
-            {open && (
-                <div className="tile-actions">
-                    <SongPlayer track={track} isPremium={isPremium} />
-                </div>
-            )}
-        </li>
-    );
-};
-
-
-// Banner to get top 5 weekly 
-
-
-
-
-// Home page: loads 20 random songs and shows them as tiles
-const HomeGrid = ({isPremium}) => {
-    // loading | ready | error
-    const [status, setStatus] = useState('loading');
-    const [tracks, setTracks] = useState([]);
-
-    // Gets a fresh set of songs from the server
-    const loadTracks = async () => {
-        setStatus('loading');
-        try {
-            const response = await fetch('/api/home-tracks');
-            if (!response.ok) {
-                setStatus('error');
-                return;
-            }
-            const data = await response.json();
-            setTracks(data.tracks);
-            setStatus('ready');
-        } catch {
-            setStatus('error');
-        }
+    // Plays or pauses the audio
+    const togglePlay = () => {
+        const audio = audioRef.current;
+        if (!audio) return;
+        if (audio.paused) audio.play();
+        else audio.pause();
     };
 
-    // Load songs once when the page opens
-    useEffect(() => {
-        loadTracks();
-    }, []);
+    // Jumps to the spot the user dragged the progress bar to
+    const seek = (e) => {
+        const audio = audioRef.current;
+        if (!audio) return;
+        audio.currentTime = Number(e.target.value);
+        setTime(audio.currentTime);
+    };
+
+    const canPlay = stage === 'song' && !audioFailed;
 
     return (
-        <section className="home">
-            <TopWeeklyBanner/>
-            <div className="section-header">
-                <h1>Discover this week</h1>
+        <div className="music-player">
+            <div className={playing ? 'album-cover spinning' : 'album-cover'}>
+                <Cover track={track} />
+                <span className="point" />
+            </div>
+            <h2 title={track.name}>{track.name}</h2>
+            <p title={track.artists}>{track.artists}</p>
+
+            {stage === 'ad' && <AdPlayer onDone={() => setStage('song')} />}
+            {stage === 'song' && audioFailed && <p className="note">Audio coming soon</p>}
+
+            {canPlay && (
+                <>
+                    <audio
+                        ref={audioRef}
+                        src={track.audio}
+                        autoPlay
+                        onPlay={() => setPlaying(true)}
+                        onPause={() => setPlaying(false)}
+                        onTimeUpdate={(e) => setTime(e.target.currentTime)}
+                        onLoadedMetadata={(e) => setDuration(e.target.duration)}
+                        onEnded={onNext}
+                        onError={() => setAudioFailed(true)}
+                    />
+                    <input
+                        type="range"
+                        className="progress"
+                        min="0"
+                        max={duration || 0}
+                        step="0.1"
+                        value={time}
+                        onChange={seek}
+                        aria-label="Song position"
+                    />
+                    <div className="time-row">
+                        <span>{formatTime(time)}</span>
+                        <span>{formatTime(duration)}</span>
+                    </div>
+                </>
+            )}
+
+            <div className="controls">
+                <button type="button" onClick={onPrev} aria-label="Previous song">⏮</button>
                 <button
                     type="button"
-                    className="btn"
-                    onClick={loadTracks}
-                    disabled={status === 'loading'}
+                    className="play-pause"
+                    onClick={togglePlay}
+                    disabled={!canPlay}
+                    aria-label={playing ? 'Pause' : 'Play'}
                 >
-                    {status === 'loading' ? 'Loading...' : '↻ New songs'}
+                    {playing ? '⏸' : '▶'}
                 </button>
+                <button type="button" onClick={onNext} aria-label="Next song">⏭</button>
             </div>
-
-            {status === 'loading' && <p>Loading songs...</p>}
-            {status === 'error' && <p className="error">Could not load songs. Try again.</p>}
-
-            {status === 'ready' && (
-                <ul className="tile-grid">
-                    {tracks.map((track) => (
-                        <TrackTile key={track.id} track={track} isPremium={isPremium} />
-                    ))}
-                </ul>
-            )}
-        </section>
+        </div>
     );
 };
 
-
-const PROCESSING_MS = 1500;
-
-// No payment info is asked for 
+// Mock checkout pop-up. No payment info is asked for or collected.
 const PremiumModal = ({ isPremium, onClose, onChange }) => {
+    // idle | processing | done | error
     const [status, setStatus] = useState('idle');
 
     // Pretends to process a payment, then turns premium on or off
@@ -263,7 +280,7 @@ const PremiumModal = ({ isPremium, onClose, onChange }) => {
 
     return (
         <div className="modal-backdrop" onClick={onClose}>
-            {}
+            {/* stopPropagation keeps clicks inside the box from closing it */}
             <div className="modal" onClick={(e) => e.stopPropagation()}>
                 <button type="button" className="modal-close" onClick={onClose}>✕</button>
 
@@ -321,7 +338,7 @@ const PremiumModal = ({ isPremium, onClose, onChange }) => {
     );
 };
 
-// Premium button for the top-right of the nav
+// Premium button for the top-right of the header
 const PremiumButton = ({ isPremium, onClick }) => (
     <button
         type="button"
@@ -332,33 +349,128 @@ const PremiumButton = ({ isPremium, onClick }) => (
     </button>
 );
 
-
-//  loads the account, shows the nav, home page and premium pop-up
+// Top-level app: loads the account and songs, and decides what's playing
 const App = () => {
     const [account, setAccount] = useState(null);
     const [showPremium, setShowPremium] = useState(false);
+    // loading | ready | error
+    const [status, setStatus] = useState('loading');
+    const [tracks, setTracks] = useState([]);
+    // { track, playId } of the song in the player, or null
+    const [nowPlaying, setNowPlaying] = useState(null);
 
+    // Gets a fresh set of 20 songs from the server
+    const loadTracks = async () => {
+        setStatus('loading');
+        try {
+            const response = await fetch('/api/home-tracks');
+            if (!response.ok) {
+                setStatus('error');
+                return;
+            }
+            const data = await response.json();
+            setTracks(data.tracks);
+            setStatus('ready');
+        } catch {
+            setStatus('error');
+        }
+    };
+
+    // Load the account and songs once when the page opens
     useEffect(() => {
         fetch('/api/account')
             .then((res) => res.json())
             .then((data) => setAccount(data.account));
+        loadTracks();
     }, []);
 
-    if (!account) return <p>Loading...</p>;
+    // Puts a song in the player. A new playId restarts the player, even for the same song.
+    const playTrack = (track) => setNowPlaying({ track, playId: Date.now() });
 
-const isPremium = !!account.premium;
+    // Moves to the next (+1) or previous (-1) song in the list, wrapping around
+    const step = (direction) => {
+        if (!nowPlaying || tracks.length === 0) return;
+        const current = Math.max(0, tracks.findIndex((t) => t.id === nowPlaying.track.id));
+        playTrack(tracks[(current + direction + tracks.length) % tracks.length]);
+    };
+
+    if (!account) return <p className="loading">Loading...</p>;
+
+    const isPremium = !!account.premium;
+    const currentId = nowPlaying ? nowPlaying.track.id : null;
+    const discoverTracks = tracks.slice(0, ROW_SIZE);
+    const recommendedTracks = tracks.slice(ROW_SIZE);
 
     return (
-        <div className="app">
-            <nav className="nav">
-                <span className="logo">Weekly Discovery</span>
+        <div className="shell">
+            <header className="topbar">
+                <span className="logo">🎧 Weekly Discovery</span>
                 <div className="nav-right">
                     <PremiumButton isPremium={isPremium} onClick={() => setShowPremium(true)} />
                     <a href="/logout">Log out</a>
                 </div>
-            </nav>
+            </header>
 
-            <HomeGrid isPremium={isPremium} />
+            <main className="glass">
+                <section className="left-content">
+                    <TopWeeklyBanner />
+
+                    <div className="section-header">
+                        <h1>Discover this week</h1>
+                        <button
+                            type="button"
+                            className="btn"
+                            onClick={loadTracks}
+                            disabled={status === 'loading'}
+                        >
+                            {status === 'loading' ? 'Loading...' : '↻ New songs'}
+                        </button>
+                    </div>
+
+                    {status === 'loading' && <p>Loading songs...</p>}
+                    {status === 'error' && <p className="error">Could not load songs. Try again.</p>}
+                    {status === 'ready' && (
+                        <ul className="album-row">
+                            {discoverTracks.map((track) => (
+                                <AlbumCard
+                                    key={track.id}
+                                    track={track}
+                                    isActive={track.id === currentId}
+                                    onPlay={() => playTrack(track)}
+                                />
+                            ))}
+                        </ul>
+                    )}
+                </section>
+
+                <aside className="right-content">
+                    <h1>Recommended songs</h1>
+                    {status === 'ready' && (
+                        <ul className="song-list">
+                            {recommendedTracks.map((track) => (
+                                <SongRow
+                                    key={track.id}
+                                    track={track}
+                                    isActive={track.id === currentId}
+                                    onPlay={() => playTrack(track)}
+                                />
+                            ))}
+                        </ul>
+                    )}
+
+                    {nowPlaying
+                        ? (
+                            <NowPlaying
+                                key={nowPlaying.playId}
+                                track={nowPlaying.track}
+                                isPremium={isPremium}
+                                onNext={() => step(1)}
+                                onPrev={() => step(-1)}
+                            />
+                        )
+                        : <EmptyPlayer />}
+                </aside>
+            </main>
 
             {showPremium && (
                 <PremiumModal
@@ -371,8 +483,6 @@ const isPremium = !!account.premium;
     );
 };
 
-const init = () => {
+window.onload = () => {
     createRoot(document.getElementById('app')).render(<App />);
 };
-
-window.onload = init;
