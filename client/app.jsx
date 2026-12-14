@@ -170,7 +170,7 @@ const TrackTile = ({ track, isPremium }) => {
 
             {open && (
                 <div className="tile-actions">
-                    <SongPlayer track={track} />
+                    <SongPlayer track={track} isPremium={isPremium} />
                 </div>
             )}
         </li>
