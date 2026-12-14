@@ -54,8 +54,11 @@ const AdPlayer = ({ onDone }) => {
 
 
 const SongPlayer = ({ track, isPremium }) => {
+    // idle | ad | song
     const [stage, setStage] = useState('idle');
     const [audioFailed, setAudioFailed] = useState(false);
+
+    // Starts the song and saves the play for the weekly top 5
     const startSong = () => {
         setStage('song');
         postJSON('/plays', {
@@ -65,27 +68,33 @@ const SongPlayer = ({ track, isPremium }) => {
             image: track.album.image,
         });
     };
+
     if (stage === 'ad') {
         return <AdPlayer onDone={startSong} />;
     }
 
     if (stage === 'song') {
-        if (audioFailed) return <p className="note" > Audio insert file need to work on that</p>;
+        if (audioFailed) return <p className="note">Audio could not be loaded.</p>;
         return (
             <audio
-                src={track.audio}
+                src={SONG_AUDIO}
                 controls
                 autoPlay
+                onEnded={() => setStage('idle')}
                 onError={() => setAudioFailed(true)}
             />
         );
     }
 
     return (
-        <button type="button" className="btn" onClick={() => (isPremium ? startSong(): setStage('ad'))}>
+        <button
+            type="button"
+            className="btn"
+            onClick={() => (isPremium ? startSong() : setStage('ad'))}
+        >
             Play
         </button>
-    )
+    );
 };
 
 
