@@ -3,7 +3,7 @@ const mongoose = require('mongoose');
 const PlaySchema = new mongoose.Schema({
     owner: {type: mongoose.Schema.Types.ObjectId, required: true, ref: 'Account'}, 
     trackId: {type: String, required: true}, 
-    name: {type: String, trim: true}, 
+    name: {type: String, trim: true, required: true}, 
     artists: {type: String, trim: true}, 
     image: {type: String }, 
     playedAt: {type: Date, default: Date.now}, 

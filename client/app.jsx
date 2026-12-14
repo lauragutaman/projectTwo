@@ -212,6 +212,7 @@ const HomeGrid = () => {
 
     return (
         <section className="home">
+            <TopWeeklyBanner/>
             <div className="section-header">
                 <h1>Discover this week</h1>
                 <button

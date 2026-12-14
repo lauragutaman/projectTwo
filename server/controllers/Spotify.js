@@ -2,10 +2,9 @@ const PAGE_SIZE = 10;
 const HOME_COUNT = 20;
 
 const AUDIO_CLIPS = [
-    '/assets/audio/song1.mp3',
+    '/assets/music/Vlad Gluschenko - Crisp.wav',
     '/assets/audio/song2.mp3',
     '/assets/audio/song3.mp3',
-
 
 ]; 
 
