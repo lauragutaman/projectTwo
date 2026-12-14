@@ -49,3 +49,20 @@ a { color: #8fd3ff; }
 .top-info { display: flex; flex-direction: column; flex: 1; min-width: 0; }
 .top-info span { opacity: 0.85; font-size: 0.9rem; }
 .top-plays { white-space: nowrap; font-weight: bold; }
+
+/* Nav right side: premium button and log out */
+.nav-right { display: flex; align-items: center; gap: 1rem; }
+.premium-btn { background: linear-gradient(135deg, #ffcc33, #ff9933); color: #222; font-weight: bold; }
+.premium-on { background: transparent; border: 1px solid #ffcc33; color: #ffcc33; }
+.btn-outline { background: transparent; border: 1px solid #7b5cff; }
+.btn-wide { width: 100%; padding: 0.8rem; font-size: 1rem; }
+
+/* Premium checkout pop-up */
+.modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.7); display: grid; place-items: center; z-index: 10; }
+.modal { position: relative; background: #1e1e2a; padding: 2rem; border-radius: 14px; width: min(420px, 90vw); }
+.modal h2 { margin-top: 0; }
+.modal-close { position: absolute; top: 0.75rem; right: 0.75rem; background: none; border: none; color: #aaa; font-size: 1.2rem; cursor: pointer; }
+.perks { list-style: none; padding: 0; line-height: 1.8; }
+.plan { display: flex; justify-content: space-between; padding: 0.75rem 0; border-top: 1px solid #333; border-bottom: 1px solid #333; margin: 1rem 0; }
+.demo-note { font-size: 0.85rem; color: #aaa; }
+.modal-done { text-align: center; }
